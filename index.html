@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FEPV YEP 2027 — Cuộc Đua Bốc Thăm Trúng Thưởng</title>
+  <link rel="icon" type="image/png" href="assets/logo_fe.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="theme-clockin">
+  <!-- Main Application Shell -->
+  <div id="app" class="app-shell">
+    <!-- Top Executive Header Bar -->
+    <header id="topBar" class="top-bar">
+      <div class="brand-block">
+        <div class="brand-emblem">
+          <img src="assets/logo_fe.png" alt="FEPV Logo" class="emblem-logo" />
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">FAR EASTERN POLYTEX VIETNAM</div>
+          <div class="brand-sub">YEAR END PARTY 2027 &bull; LUCKY RACE</div>
+        </div>
+      </div>
+
+      <!-- Quick 3-Theme Switcher (for GMO Demo) -->
+      <nav class="theme-switcher" aria-label="Chọn giao diện cuộc đua">
+        <button class="theme-pill active" data-theme="clockin" title="Theme 1: Đua Chấm Công (Phím 1)">
+          <span class="pill-dot"></span>
+          <span>1. Đua Chấm Công</span>
+        </button>
+        <button class="theme-pill" data-theme="clockout" title="Theme 2: Tan Ca Vào Tiệc (Phím 2)">
+          <span class="pill-dot"></span>
+          <span>2. Tan Ca YEP 2027</span>
+        </button>
+        <button class="theme-pill" data-theme="f1" title="Theme 3: F1 Night Grand Prix (Phím 3)">
+          <span class="pill-dot"></span>
+          <span>3. F1 Night GP</span>
+        </button>
+      </nav>
+
+      <!-- Utility Controls -->
+      <div class="header-actions">
+        <button id="btnSound" class="icon-btn" title="Bật/Tắt âm thanh (Phím M)" aria-label="Bật tắt âm thanh">
+          <span id="soundIcon">🔊</span>
+          <span class="btn-label">Âm thanh</span>
+        </button>
+        <button id="btnPresentation" class="icon-btn" title="Chế độ Trình chiếu LED (Ẩn thanh cài đặt)">
+          <span>📺</span>
+          <span class="btn-label">Trình chiếu</span>
+        </button>
+        <button id="btnFullscreen" class="icon-btn" title="Toàn màn hình (Phím F)">
+          <span>⛶</span>
+          <span class="btn-label">Fullscreen</span>
+        </button>
+        <button id="btnOpenSettings" class="icon-btn accent-btn" title="Quản lý Dữ liệu, Giải thưởng & Lịch sử">
+          <span>⚙️</span>
+          <span class="btn-label">Cài đặt</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Collapsible Setup & Quick-Action Ribbon (Hidden in Presentation Mode) -->
+    <section id="controlRibbon" class="control-ribbon">
+      <div class="ribbon-group">
+        <label class="ribbon-label" for="prizeSelect">Hạng giải đang quay:</label>
+        <select id="prizeSelect" class="luxury-select"></select>
+        <span id="prizeBadgeInfo" class="prize-pill-badge">0 / 0 suất</span>
+      </div>
+
+      <div class="ribbon-group stats-group">
+        <div class="stat-chip">
+          <span class="stat-label">Đủ điều kiện</span>
+          <strong id="statEligible" class="stat-val">0</strong>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">Đã trúng</span>
+          <strong id="statWon" class="stat-val gold">0</strong>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">Tổng nhân sự</span>
+          <strong id="statTotal" class="stat-val">0</strong>
+        </div>
+      </div>
+
+      <div class="ribbon-group quick-tools">
+        <button id="btnQuickDemo" class="ribbon-btn" title="Nạp nhanh 180 quản lý demo (Việt/Trung)">
+          👥 Nạp 180 Demo
+        </button>
+        <button id="btnQuickImport" class="ribbon-btn" title="Nhập danh sách từ Excel (.xlsx / .csv)">
+          📥 Nhập Excel
+        </button>
+        <button id="btnQuickHistory" class="ribbon-btn" title="Xem danh sách trúng thưởng & xuất Excel">
+          🏆 Kết quả (<span id="historyCountBadge">0</span>)
+        </button>
+      </div>
+    </section>
+
+    <!-- Main Race Arena Stage (Canvas 60fps) -->
+    <main id="stageWrap" class="stage-wrap">
+      <canvas id="raceCanvas"></canvas>
+
+      <!-- Floating Stage HUD Overlay (Transparent over Canvas) -->
+      <div class="stage-hud-top">
+        <!-- Active Prize Showcase Pill -->
+        <div id="hudPrizeCard" class="hud-prize-card">
+          <div id="hudPrizeThumb" class="hud-prize-thumb">🏆</div>
+          <div class="hud-prize-meta">
+            <div class="hud-prize-tag">
+              <span id="hudPrizeTier">GIẢI ĐẶC BIỆT / 特等奖</span>
+              <span id="hudVipChip" class="vip-chip hidden">VIP</span>
+              <span id="hudRedrawChip" class="redraw-chip hidden">QUAY BÙ 1 SUẤT</span>
+            </div>
+            <div id="hudPrizeReward" class="hud-prize-reward">Chưa chọn hạng giải</div>
+          </div>
+        </div>
+
+        <!-- Race Clock / Telemetry Display -->
+        <div id="hudClockCard" class="hud-clock-card">
+          <div id="hudClockLabel" class="hud-clock-label">GIỜ CHẤM CÔNG / 打卡时间</div>
+          <div id="hudClockValue" class="hud-clock-value">07:59:40</div>
+        </div>
+
+        <!-- Live Top-5 Leaderboard Ticker (Visible during Race) -->
+        <div id="hudLeaderboard" class="hud-leaderboard hidden">
+          <div class="lb-title">TOP DẪN ĐẦU / 领先榜</div>
+          <ol id="lbList" class="lb-list"></ol>
+        </div>
+      </div>
+
+      <!-- Countdown / Photo Finish / Status Center Callout -->
+      <div id="stageBanner" class="stage-banner hidden" aria-live="polite">
+        <div id="stageBannerSub" class="stage-banner-sub">CHUẨN BỊ XUẤT PHÁT</div>
+        <div id="stageBannerMain" class="stage-banner-main">3</div>
+      </div>
+
+      <!-- Center Stage Control Cluster (Visible in idle when prize has remaining slots) -->
+      <div id="stageStartOverlay" class="stage-start-overlay hidden">
+        <div id="stageEligiblePill" class="stage-eligible-pill">
+          <span class="eligible-dot"></span>
+          <span id="stageEligibleText">Sẵn sàng: 180 thí sinh đủ điều kiện</span>
+        </div>
+        <button id="btnCenterStart" class="center-start-btn" type="button">
+          <span id="centerStartMain" class="center-start-main">▶ BẮT ĐẦU ĐUA</span>
+          <span id="centerStartSub" class="center-start-sub">NHẤN PHÍM SPACE</span>
+        </button>
+        <div class="center-secondary-row">
+          <button id="btnCenterShuffle" class="center-sub-btn shuffle-btn" type="button" title="Xáo trộn ngẫu nhiên xấp thẻ xuất phát (Phím S)">
+            <span>🔀 Xáo trộn</span>
+            <kbd class="sub-kbd">S</kbd>
+          </button>
+          <button id="btnCenterSettings" class="center-sub-btn settings-btn" type="button" title="Mở bảng quản lý Dữ liệu & Giải thưởng">
+            <span>⚙ Thiết lập</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Stage Control Dock -->
+      <div class="stage-dock">
+        <div class="progress-rail-wrap">
+          <div class="progress-rail">
+            <div id="raceProgressFill" class="progress-fill"></div>
+            <div id="raceProgressMarker" class="progress-marker"></div>
+          </div>
+          <div class="progress-labels">
+            <span id="lblStartPoint">XUẤT PHÁT</span>
+            <span id="lblRaceStatus">Sẵn sàng — Nhấn [Space] hoặc nút Bắt đầu</span>
+            <span id="lblFinishPoint">VẠCH ĐÍCH</span>
+          </div>
+        </div>
+
+        <div class="dock-actions">
+          <button id="btnCancelRedraw" class="dock-btn secondary hidden">Hủy quay bù</button>
+          <button id="btnStartRace" class="dock-btn primary">
+            <span class="btn-glow"></span>
+            <span id="btnStartLabel">🚀 BẮT ĐẦU CUỘC ĐUA</span>
+          </button>
+          <button id="btnExitPresentation" class="dock-btn ghost hidden" title="Hiện lại thanh cài đặt">
+            ⚙️ Hiện thanh điều khiển
+          </button>
+        </div>
+      </div>
+
+      <!-- Minimal Floating Controls when in Presentation Mode -->
+      <div id="presentationFloat" class="presentation-float hidden">
+        <button class="pfloat-btn" data-theme="clockin" title="Theme 1">1</button>
+        <button class="pfloat-btn" data-theme="clockout" title="Theme 2">2</button>
+        <button class="pfloat-btn" data-theme="f1" title="Theme 3">3</button>
+        <span class="pfloat-sep"></span>
+        <select id="presentationPrizeSelect" class="pfloat-select" title="Chọn nhanh hạng giải"></select>
+        <button id="pfloatSound" class="pfloat-btn" title="Âm thanh (M)">🔊</button>
+        <button id="pfloatFullscreen" class="pfloat-btn" title="Toàn màn hình (F)">⛶</button>
+        <button id="pfloatSettings" class="pfloat-btn" title="Mở Cài đặt">⚙️</button>
+        <button id="pfloatExit" class="pfloat-btn" title="Thoát chế độ trình chiếu">✕</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Hidden File Inputs -->
+  <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" hidden />
+  <input type="file" id="prizeImageInput" accept="image/*" hidden />
+
+  <!-- =========================================================
+       WINNER CELEBRATION MODAL (Standard Grid + VIP 3D Stage)
+       ========================================================= -->
+  <div id="winnerModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="winModalTitle">
+    <canvas id="fireworksCanvas" class="fireworks-canvas"></canvas>
+    <div id="winnerModalCard" class="winner-modal-card">
+      <div class="spotlight-beams" aria-hidden="true">
+        <div class="beam beam-left"></div>
+        <div class="beam beam-right"></div>
+      </div>
+
+      <button id="btnCloseWinnerModal" class="modal-close-btn" title="Đóng (Esc)">✕</button>
+
+      <!-- Prize Header Banner -->
+      <div class="winner-banner">
+        <div class="winner-kicker">CHÚC MỪNG NGƯỜI CHIẾN THẮNG &bull; 恭喜中奖</div>
+        <h2 id="winModalTitle" class="winner-prize-title">GIẢI ĐẶC BIỆT</h2>
+        <div class="winner-reward-strip">
+          <div id="winRewardVisual" class="win-reward-visual">🏆</div>
+          <div id="winRewardName" class="win-reward-name">iPhone 17 Pro Max</div>
+        </div>
+      </div>
+
+      <!-- Dynamic Body: switches between .standard-grid-body and .vip-stage-body -->
+      <div id="winnerModalBody" class="winner-modal-body"></div>
+
+      <!-- Modal Footer -->
+      <div class="winner-modal-footer">
+        <div id="winnerFooterNote" class="winner-footer-note">
+          Người trúng đã được tự động lưu & loại trừ khỏi các lượt quay tiếp theo.
+        </div>
+        <div class="winner-footer-actions">
+          <button id="btnWinnerViewHistory" class="btn-outline">🏆 Xem tổng kết quả</button>
+          <button id="btnWinnerContinue" class="btn-gold">Tiếp tục chương trình →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       SETTINGS / MANAGEMENT MODAL (Data, Prizes, History, System)
+       ========================================================= -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="settings-modal-card">
+      <div class="settings-header">
+        <div>
+          <h2 id="settingsTitle">QUẢN LÝ SỰ KIỆN FEPV YEP 2027</h2>
+          <p class="settings-sub">Cấu hình danh sách nhân sự, cơ cấu giải thưởng, lịch sử trúng thưởng & hệ thống offline</p>
+        </div>
+        <button id="btnCloseSettings" class="modal-close-btn" title="Đóng (Esc)">✕</button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="settings-tabs" role="tablist">
+        <button class="tab-btn active" data-tab="tabEmployees" role="tab">👥 Nhân sự (<span id="tabEmpCount">0</span>)</button>
+        <button class="tab-btn" data-tab="tabPrizes" role="tab">🎁 Cơ cấu giải (<span id="tabPrizeCount">0</span>)</button>
+        <button class="tab-btn" data-tab="tabHistory" role="tab">🏆 Kết quả trúng (<span id="tabHistCount">0</span>)</button>
+        <button class="tab-btn" data-tab="tabSystem" role="tab">⚙️ Hệ thống & Phím tắt</button>
+      </div>
+
+      <div class="settings-body">
+        <!-- TAB 1: EMPLOYEES -->
+        <div id="tabEmployees" class="tab-pane active">
+          <div class="pane-toolbar">
+            <div class="toolbar-left">
+              <button id="btnImportExcel" class="btn-primary">📥 Nhập Excel (.xlsx / .csv)</button>
+              <button id="btnDownloadSample" class="btn-outline">📄 Tải file Excel mẫu (5 cột)</button>
+              <button id="btnLoadDemo180" class="btn-gold-sm">⚡ Nạp 180 người Demo</button>
+            </div>
+            <div class="toolbar-right">
+              <input type="search" id="empSearchInput" class="search-input" placeholder="Tìm Mã NV, Họ tên, Bộ phận..." />
+            </div>
+          </div>
+
+          <div class="info-note">
+            Định dạng 5 cột chuẩn: <strong>Mã nhân viên</strong> (khóa chính chống trùng) &bull; <strong>Họ tên</strong> &bull; <strong>Trung tâm chi phí</strong> &bull; <strong>Bộ phận (Tiếng Trung)</strong> &bull; <strong>Bộ phận (Tiếng Việt)</strong> &bull; tùy chọn cột 6: <strong>Giới tính</strong> (<code>Nam</code> / <code>Nữ</code>; nếu trống sẽ tự nhận diện chuẩn theo tên).
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Mã NV</th>
+                  <th>Họ tên</th>
+                  <th>Giới tính</th>
+                  <th>TT Chi phí</th>
+                  <th>Bộ phận (Tiếng Trung)</th>
+                  <th>Bộ phận (Tiếng Việt)</th>
+                  <th>Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody id="empTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 2: PRIZES -->
+        <div id="tabPrizes" class="tab-pane">
+          <div class="prize-layout">
+            <!-- Prize Form -->
+            <form id="prizeForm" class="prize-form">
+              <h3 id="prizeFormHeading">Thêm hạng giải mới</h3>
+              <input type="hidden" id="prizeIdInput" />
+
+              <div class="form-row">
+                <label for="prizeNameInput">Tên hạng giải (Việt / Trung) *</label>
+                <input type="text" id="prizeNameInput" required placeholder="VD: Giải Đặc Biệt / 特等奖" />
+              </div>
+
+              <div class="form-row two-col">
+                <div>
+                  <label for="prizeQtyInput">Số lượng trúng / lượt *</label>
+                  <input type="number" id="prizeQtyInput" min="1" max="100" value="1" required />
+                </div>
+                <div>
+                  <label for="prizeOrderInput">Thứ tự hiển thị</label>
+                  <input type="number" id="prizeOrderInput" min="1" max="99" value="1" />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <label for="prizeRewardInput">Tên phần thưởng / Giá trị *</label>
+                <input type="text" id="prizeRewardInput" required placeholder="VD: iPhone 17 Pro Max hoặc 20.000.000 VNĐ" />
+              </div>
+
+              <div class="form-row">
+                <label>Ảnh phần thưởng (Tùy chọn — Lưu Offline)</label>
+                <div class="image-upload-row">
+                  <div id="prizeImgPreview" class="prize-img-preview">🏆</div>
+                  <div class="image-upload-btns">
+                    <button type="button" id="btnPickPrizeImage" class="btn-outline-sm">🖼️ Chọn ảnh từ máy</button>
+                    <button type="button" id="btnClearPrizeImage" class="btn-danger-ghost">Xóa ảnh</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-row checkbox-row">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="prizeVipCheck" />
+                  <span><strong>Chế độ Vinh danh VIP</strong> (Pháo hoa + Nhân vật 3D ăn mừng — Tự bật khi số lượng &le; 3)</span>
+                </label>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" id="btnSavePrize" class="btn-primary">💾 Lưu hạng giải</button>
+                <button type="button" id="btnResetPrizeForm" class="btn-outline">Làm mới</button>
+              </div>
+            </form>
+
+            <!-- Prize List -->
+            <div class="prize-list-panel">
+              <div class="pane-subhead">
+                <h3>Danh sách hạng giải hiện tại</h3>
+                <span class="muted-hint">Nhấn "Chọn quay" để đưa giải lên đường đua</span>
+              </div>
+              <div id="prizeCardsList" class="prize-cards-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: HISTORY & EXPORT -->
+        <div id="tabHistory" class="tab-pane">
+          <div class="pane-toolbar">
+            <div class="toolbar-left">
+              <button id="btnExportExcel" class="btn-primary">📤 Xuất kết quả Excel (.xlsx)</button>
+              <select id="historyFilterPrize" class="luxury-select-sm">
+                <option value="all">Tất cả hạng giải</option>
+              </select>
+            </div>
+            <div class="toolbar-right">
+              <span id="historySummaryText" class="muted-hint">0 người trúng thưởng</span>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Hạng giải</th>
+                  <th>Phần thưởng</th>
+                  <th>Mã NV</th>
+                  <th>Họ tên</th>
+                  <th>TT Chi phí</th>
+                  <th>Bộ phận (Việt / Trung)</th>
+                  <th>Thời gian</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 4: SYSTEM & SAFETY -->
+        <div id="tabSystem" class="tab-pane">
+          <div class="system-grid">
+            <div class="sys-card">
+              <h3>⏱️ Tùy chỉnh Cuộc đua</h3>
+              <div class="form-row">
+                <label for="raceDurationSelect">Thời lượng mỗi lượt đua:</label>
+                <select id="raceDurationSelect" class="luxury-select-full">
+                  <option value="15">15 giây (Nhanh — Phù hợp giải đông người)</option>
+                  <option value="20" selected>20 giây (Chuẩn kịch tính 07:59:40 → 08:00:00)</option>
+                  <option value="25">25 giây (Siêu hồi hộp — Phù hợp Giải Đặc Biệt)</option>
+                </select>
+              </div>
+              <p class="muted-hint">
+                Mọi dữ liệu nhân sự, cấu hình giải thưởng và kết quả trúng thưởng đều được <strong>tự động lưu vào trình duyệt (localStorage)</strong>. Tắt máy hoặc nhấn F5 không bị mất dữ liệu.
+              </p>
+            </div>
+
+            <div class="sys-card">
+              <h3>⌨️ Phím tắt Kỹ thuật viên (LED Stage)</h3>
+              <ul class="hotkey-list">
+                <li><kbd>Space</kbd> <span>Bắt đầu cuộc đua</span></li>
+                <li><kbd>S</kbd> <span>Xáo trộn ngẫu nhiên xấp thẻ xuất phát</span></li>
+                <li><kbd>F</kbd> <span>Bật / Tắt Toàn màn hình (Fullscreen)</span></li>
+                <li><kbd>M</kbd> <span>Tắt / Bật âm thanh hiệu ứng</span></li>
+                <li><kbd>Esc</kbd> <span>Đóng cửa sổ Modal / Cài đặt</span></li>
+                <li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <span>Chuyển nhanh Theme 1 / 2 / 3</span></li>
+              </ul>
+            </div>
+
+            <div class="sys-card danger-card">
+              <h3>🛡️ An toàn Sự kiện — Reset Toàn bộ</h3>
+              <p class="muted-hint">
+                Xóa sạch lịch sử trúng thưởng hoặc khôi phục toàn bộ dữ liệu về mặc định (yêu cầu xác nhận 2 lớp để tránh bấm nhầm trong sự kiện).
+              </p>
+              <div class="danger-actions">
+                <button id="btnClearWinnersOnly" class="btn-outline-danger">🔄 Chỉ xóa kết quả trúng (Giữ DS & Giải)</button>
+                <button id="btnResetAll" class="btn-danger">⚠️ Reset toàn bộ hệ thống</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       2-LAYER CONFIRMATION MODAL (Reset / Absent Redraw)
+       ========================================================= -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="confirm-card">
+      <div id="confirmIcon" class="confirm-icon">⚠️</div>
+      <h3 id="confirmTitle" class="confirm-title">Xác nhận thao tác</h3>
+      <p id="confirmMessage" class="confirm-message"></p>
+      <div id="confirmLayer2Wrap" class="confirm-layer2 hidden">
+        <label for="confirmKeywordInput">Xác nhận lớp 2 — Nhập chữ <strong>RESET</strong> để tiếp tục:</label>
+        <input type="text" id="confirmKeywordInput" placeholder="Nhập RESET" autocomplete="off" />
+      </div>
+      <div class="confirm-actions">
+        <button id="btnConfirmCancel" class="btn-outline">Hủy bỏ</button>
+        <button id="btnConfirmOk" class="btn-danger">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- Offline Local Libraries & App Modules -->
+  <script src="libs/xlsx.full.min.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/excel.js"></script>
+  <script src="js/themes.js"></script>
+  <script src="js/raceEngine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
